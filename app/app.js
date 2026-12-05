@@ -6,7 +6,9 @@ import { vkAdapter } from './platforms/vk.js';
 import { holywarsooAdapter } from './platforms/holywarsoo.js';
 import { pikabuAdapter } from './platforms/pikabu.js';
 
-const adapters = [youtubeAdapter, instagramAdapter, vkAdapter, holywarsooAdapter, pikabuAdapter];
+import { threadsAdapter } from './platforms/threads.js';
+
+const adapters = [youtubeAdapter, instagramAdapter, vkAdapter, holywarsooAdapter, pikabuAdapter, threadsAdapter];
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -80,6 +82,7 @@ function sourceIcon(platform) {
   if (platform === 'vk') return 'VK';
   if (platform === 'holywarsoo') return '▤';
   if (platform === 'pikabu') return 'P';
+  if (platform === 'threads') return '@';
   return '•';
 }
 
@@ -259,6 +262,7 @@ function renderComments() {
       globalView === 'read' ? 'No read comments' : 'No comments found';
     let hint = source ? 'Try another filter or refresh the source.' : 'Add a source to begin.';
     if (source?.platform === 'vk' && !store.getSettings().vkAccessToken) hint = 'Add a VK user access token in Settings, then press Refresh.';
+    if (source?.platform === 'threads') hint = 'Install the updated CC Browser Helper, sign in to Threads if required, then press Refresh.';
     if (source?.platform === 'instagram') hint = 'Install the CC Browser Helper, stay logged in to Instagram, then press Refresh.';
     ui.emptyState.innerHTML = `<strong>${label}</strong><p>${hint}</p>`;
     ui.commentsList.innerHTML = '';
@@ -416,7 +420,7 @@ function showStatus(message, kind = 'info') {
 
 async function addSource(url) {
   const adapter = adapterForUrl(url);
-  if (!adapter) throw new Error('This URL is not a supported YouTube, Instagram, VK, Pikabu, or forum link.');
+  if (!adapter) throw new Error('This URL is not a supported YouTube, Instagram, VK, Pikabu, Threads, or forum link.');
   const source = await adapter.getPost(url, store.getSettings());
   store.upsertSource(source);
   currentSourceId = source.id;
@@ -429,6 +433,10 @@ async function addSource(url) {
     return;
   }
 
+  if (source.platform === 'threads') {
+    showStatus('Threads source added. Press Refresh to collect visible replies using CC Browser Helper.');
+    return;
+  }
   await loadMoreComments(source.id);
 }
 
@@ -451,14 +459,14 @@ async function loadMoreComments(sourceId, { refresh = false } = {}) {
       lastUpdatedAt: new Date().toISOString(),
       integrationStatus: page.incomplete ? 'partial' : 'ready',
     };
-    if (source.platform === 'pikabu' && page.title) patch.title = page.title;
-    if (source.platform === 'pikabu' && page.author) patch.author = page.author;
+    if (['pikabu', 'threads'].includes(source.platform) && page.title) patch.title = page.title;
+    if (['pikabu', 'threads'].includes(source.platform) && page.author) patch.author = page.author;
     if (page.totalResults != null) patch.commentCount = page.totalResults;
     if (page.currentPage != null) patch.currentPage = page.currentPage;
     if (page.totalPages != null) patch.totalPages = page.totalPages;
     store.updateSource(source.id, patch);
     render();
-    if (page.incomplete) showStatus('Pikabu collection was partial. Comments already collected were saved. Press Refresh to retry.', 'error');
+    if (page.incomplete) showStatus('Collection completeness is unverified. Comments already collected were saved. Press Refresh to retry.', 'error');
     else if (refresh) showStatus('Source refreshed. Local read/saved/highlighted/deleted states were preserved.');
   } catch (error) {
     showStatus(error.message || 'Could not load comments.', 'error');
@@ -535,7 +543,7 @@ $$('#top-tabs .top-tab').forEach((button) => button.addEventListener('click', ()
 
 ['#add-link-button', '#left-add-link', '#empty-add-link'].forEach((selector) => $(selector)?.addEventListener('click', openAddDialog));
 $('#settings-button').addEventListener('click', openSettings);
-$('#help-button').addEventListener('click', () => showStatus('YouTube uses YouTube Data API. VK uses video.getComments with your user token. Instagram and Pikabu use CC Browser Helper with your browser session. Forums use per-site adapters. Passing the center line marks comments read. J/K navigate, S saves, H highlights, D deletes, O opens original.'));
+$('#help-button').addEventListener('click', () => showStatus('YouTube uses YouTube Data API. VK uses video.getComments with your user token. Instagram, Pikabu and Threads use CC Browser Helper with your browser session. Forums use per-site adapters. Passing the center line marks comments read. J/K navigate, S saves, H highlights, D deletes, O opens original.'));
 const exportDialog = $('#youtube-export-dialog');
 $('#youtube-export-close').addEventListener('click', () => exportDialog.close());
 $('#youtube-export-button').addEventListener('click', async (event) => {

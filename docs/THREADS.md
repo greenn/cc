@@ -1,0 +1,3 @@
+# Threads (experimental)
+
+Install/reload the unpacked `helper/chrome` extension (0.3.19), accept its Threads host permissions, and open the matching CC build (0.8.1). Add a Threads post link and press Refresh. Test with `https://www.threads.com/@nick_axenov/post/DghqkbXiAE2` and a small accessible discussion. Verify root exclusion, exact comment texts and URLs, duplicate-free refresh and preserved notes/read/saved states. Check nested replies, media-only replies, hidden/recommended cards, sign-in requirements and both hostnames. A partial result is expected until live DOM coverage is verified. Do not treat zero parsed comments as proof of no replies. Network/GraphQL mode and official API are not part of this prototype.

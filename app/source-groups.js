@@ -3,7 +3,7 @@ import { store } from './store.js';
 const sourcesList = document.querySelector('#sources-list');
 const sectionLabel = document.querySelector('.sources-section > .section-label');
 const STORAGE_KEY = 'cc-collapsed-source-groups-v1';
-const COLLAPSIBLE_PLATFORMS = new Set(['youtube', 'instagram', 'pikabu']);
+const COLLAPSIBLE_PLATFORMS = new Set(['youtube', 'instagram', 'pikabu', 'threads']);
 
 function readCollapsedState() {
   try {
@@ -73,6 +73,7 @@ function platformForGroup(group) {
   if (title.includes('youtube')) return 'youtube';
   if (title.includes('instagram')) return 'instagram';
   if (title.includes('pikabu')) return 'pikabu';
+  if (title.includes('threads')) return 'threads';
   return '';
 }
 

@@ -1,4 +1,4 @@
-const VERSION = '0.7.2';
+const VERSION = '0.8.1';
 
 const modules = [
   './boot-route.js',
@@ -12,6 +12,7 @@ const modules = [
   './instagram-media.js',
   './instagram-stream.js',
   './pikabu-progress.js',
+  './threads-progress.js',
   './instagram-progress.js',
   './instagram-worker-focus.js',
   './comment-accounts.js',
