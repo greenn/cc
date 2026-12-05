@@ -43,7 +43,7 @@ window.addEventListener('message', (event) => {
     found: Math.max(0, Number(progress.collected || 0)),
     saved: newPass ? 0 : (previous.saved || 0),
     phase,
-    active: !['complete', 'partial', 'interrupted'].includes(phase),
+    active: progress.active !== false && !['done', 'complete', 'partial', 'interrupted'].includes(phase),
   });
   render();
 });
