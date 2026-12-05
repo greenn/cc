@@ -1,4 +1,4 @@
-import { helperRequest } from '../helper-client.js';
+import { helperRequest, checkHelper } from '../helper-client.js';
 
 export function parseThreadsPost(value) {
   try {
@@ -26,12 +26,16 @@ export const threadsAdapter = {
       lastOpenedAt: null, addedAt: now, updatedAt: now };
   },
   async getComments(source) {
+    let helper;
+    try { helper=await checkHelper(); }
+    catch { throw new Error('CC Browser Helper not connected. Reload the extension and CC page.'); }
+    if (!helper?.capabilities?.includes('threads-json')) throw new Error('Update CC Browser Helper to 0.3.20 or newer. Detected: '+(helper?.version || 'unknown'));
     const result = await helperRequest('threads.collect', {
       url: source.url, sourceId: source.id, postCode: source.externalId,
     }, 180000);
     if (!result?.rootFound) throw new Error('Threads post not recognized. Check access and update Browser Helper.');
     return { comments: Array.isArray(result.comments) ? result.comments : [], nextCursor: null,
-      hasMore: false, totalResults: null, title: result.title || '', author: result.author || '',
+      hasMore: false, totalResults: result.expectedCount ?? null, title: result.title || '', author: result.author || '',
       incomplete: true, diagnostics: result.diagnostics || null };
   },
 };

@@ -374,6 +374,8 @@ async function collectThreads(payload, caller) {
     if (!tabId) throw new Error('Could not open Threads worker.');
     workerSessions.set(tabId, { caller, sourceId, passId, streamed: 0, lastCollected: 0, manualFocus: false, closingByHelper: false });
     await waitForTabComplete(tabId);
+    // document_idle may not have installed the receiver when tabs reports complete.
+    await chrome.scripting.executeScript({target:{tabId},files:['threads-scraper.js']});
     return await sendTabMessage(tabId, {type: 'CC_THREADS_COLLECT', sourceId, passId, postCode: match[2]});
   } finally {
     const session = workerSessions.get(tabId);
@@ -560,6 +562,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           'pikabu-comment-stream',
           'threads',
           'threads-comment-stream',
+          'threads-json',
         ],
       };
     }

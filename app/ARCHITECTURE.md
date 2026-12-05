@@ -118,3 +118,5 @@ For very large fully-loaded datasets, a later desktop build should add list virt
 ## Threads integration (experimental, 0.8.1)
 
 Recognizes threads.com and threads.net post URLs; normalizes to a stable `threads:<postCode>` source. Refresh explicitly opens a temporary tab in the current session, reads recognizable text reply cards and streams batches of 25. No API credentials, cookie export, posting or external scraping service. DOM selectors and recommendation boundaries need live verification. Missing counts and parent IDs are not invented. The collector does not assert completeness; media-only replies and deeper reply chains may be missed. Repeated Refresh deduplicates by reply shortcode. Respect platform access rules and permitted collection.
+
+Threads 0.8.2 adds root-scoped embedded JSON extraction, version/capability check, explicit worker injection and empty-result diagnostics. DOM remains a fallback. No claim of exhaustive coverage.
