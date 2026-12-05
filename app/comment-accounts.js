@@ -44,6 +44,7 @@ function accountsForSource(sourceId) {
 function profileUrl(source, username) {
   const clean = String(username || '').trim().replace(/^@/, '');
   if (!clean) return '';
+  if (source?.platform === 'threads') return `https://www.threads.com/@${encodeURIComponent(clean)}`;
   if (source?.platform === 'instagram') return `https://www.instagram.com/${encodeURIComponent(clean)}/`;
   return '';
 }

@@ -14,6 +14,7 @@ function platformLabel(platform) {
   if (platform === 'vk') return 'VK';
   if (platform === 'holywarsoo') return 'Holywarsoo';
   if (platform === 'pikabu') return 'Pikabu';
+  if (platform === 'threads') return 'Threads';
   return platform || 'Source';
 }
 

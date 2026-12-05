@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "CC Browser Helper",
-  "version": "0.3.18",
-  "description": "Browser helper for CC — Comment Collection. Collects public comments from supported sites, including Instagram and Pikabu, via the current browser session.",
+  "version": "0.3.19",
+  "description": "Browser helper for CC — Comment Collection. Collects visible comments from Instagram, Pikabu and Threads via the current browser session.",
   "permissions": [
     "tabs",
     "scripting",
@@ -17,7 +17,11 @@
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://pikabu.ru/*",
-    "https://www.pikabu.ru/*"
+    "https://www.pikabu.ru/*",
+    "https://threads.com/*",
+    "https://www.threads.com/*",
+    "https://threads.net/*",
+    "https://www.threads.net/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -66,6 +70,18 @@
       ],
       "js": [
         "pikabu-scraper.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://threads.com/*",
+        "https://www.threads.com/*",
+        "https://threads.net/*",
+        "https://www.threads.net/*"
+      ],
+      "js": [
+        "threads-scraper.js"
       ],
       "run_at": "document_idle"
     }

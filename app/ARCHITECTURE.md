@@ -114,3 +114,7 @@ For very large fully-loaded datasets, a later desktop build should add list virt
 ## Pikabu integration (0.7.2)
 
 `platforms/pikabu.js` recognizes Pikabu story links, preserving a stable `pikabu:<storyId>` source ID. `helper/chrome/pikabu-scraper.js` collects comments in a temporary tab using the user's normal browser session, progressively expands the supported comment-tree controls, and streams comment batches of up to 25. The CC store merges by Pikabu comment ID without resetting read/saved/notes state. This is a DOM-based adapter and must be verified against live Pikabu markup. It does not bypass login requirements or access controls.
+
+## Threads integration (experimental, 0.8.1)
+
+Recognizes threads.com and threads.net post URLs; normalizes to a stable `threads:<postCode>` source. Refresh explicitly opens a temporary tab in the current session, reads recognizable text reply cards and streams batches of 25. No API credentials, cookie export, posting or external scraping service. DOM selectors and recommendation boundaries need live verification. Missing counts and parent IDs are not invented. The collector does not assert completeness; media-only replies and deeper reply chains may be missed. Repeated Refresh deduplicates by reply shortcode. Respect platform access rules and permitted collection.

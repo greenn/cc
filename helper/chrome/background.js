@@ -355,6 +355,37 @@ async function collectPikabu(payload, caller) {
   }
 }
 
+async function collectThreads(payload, caller) {
+  const target = new URL(payload?.url || '');
+  const match = target.pathname.match(/^\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)\/?$/);
+  if (target.protocol !== 'https:' || target.username || target.password || target.port ||
+      !['threads.com','www.threads.com','threads.net','www.threads.net'].includes(target.hostname) ||
+      !match || payload.sourceId !== 'threads:' + match[2] || payload.postCode !== match[2]) {
+    throw new Error('Invalid Threads source URL or ID.');
+  }
+  const sourceId = payload.sourceId;
+  if ([...workerSessions.values()].some(s => s.sourceId === sourceId)) throw new Error('Threads collection already running.');
+  const passId = sourceId + ':' + Date.now();
+  await sendProgress(caller, sourceId, { passId, phase: 'opening', collected: 0 });
+  let tabId;
+  try {
+    const tab = await chrome.tabs.create({ url: 'https://www.threads.com/@' + match[1] + '/post/' + match[2], active: false, ...(caller?.windowId ? {windowId: caller.windowId} : {}) });
+    tabId = tab.id;
+    if (!tabId) throw new Error('Could not open Threads worker.');
+    workerSessions.set(tabId, { caller, sourceId, passId, streamed: 0, lastCollected: 0, manualFocus: false, closingByHelper: false });
+    await waitForTabComplete(tabId);
+    return await sendTabMessage(tabId, {type: 'CC_THREADS_COLLECT', sourceId, passId, postCode: match[2]});
+  } finally {
+    const session = workerSessions.get(tabId);
+    if (session) {
+      await sendProgress(caller, sourceId, {passId, phase: 'done', collected: session.lastCollected, active: false});
+      session.closingByHelper = true;
+      workerSessions.delete(tabId);
+    }
+    if (tabId) try { await chrome.tabs.remove(tabId); } catch { /* already closed */ }
+  }
+}
+
 function safePathPart(value, fallback = 'post') {
   const cleaned = String(value || '')
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
@@ -456,6 +487,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  if (message?.type === 'CC_THREADS_PROGRESS' || message?.type === 'CC_THREADS_COMMENT_BATCH') {
+    const tabId = sender.tab?.id || 0;
+    const session = workerSessions.get(tabId);
+    if (!session || !session.sourceId.startsWith('threads:') || session.sourceId !== message.sourceId ||
+        session.passId !== (message.passId || message.progress?.passId)) {
+      sendResponse({ok: false, error: 'Invalid Threads worker session'});
+      return false;
+    }
+    if (message.type === 'CC_THREADS_PROGRESS') {
+      session.lastCollected = Math.max(session.lastCollected, Number(message.progress?.collected || 0));
+      void forwardWorkerProgress(tabId, message.sourceId, message.progress);
+      sendResponse({ok: true});
+      return false;
+    }
+    forwardWorkerBatch(tabId, message).then(() => sendResponse({ok: true}), error => sendResponse({ok: false, error: String(error)}));
+    return true;
+  }
+
   if (message?.type === 'CC_PIKABU_PROGRESS') {
     const tabId = sender.tab?.id || 0;
     const session = workerSessions.get(tabId);
@@ -509,8 +558,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           'instagram-focus-worker',
           'pikabu',
           'pikabu-comment-stream',
+          'threads',
+          'threads-comment-stream',
         ],
       };
+    }
+    if (message.action === 'threads.collect') {
+      return await collectThreads(message.payload || {}, callerFromSender(sender));
     }
     if (message.action === 'pikabu.collect') {
       return await collectPikabu(message.payload || {}, callerFromSender(sender));
