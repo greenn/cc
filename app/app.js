@@ -221,7 +221,10 @@ function renderHeader() {
     ui.eyebrow.textContent = `${sourceLabel(source.platform)} · ${source.author || 'source'}`;
     ui.title.textContent = source.title;
     const parts = [`${counts.loaded} loaded`, `${counts.read} read`];
-    if (source.commentCount != null) parts.push(`${source.commentCount} total`);
+    if (source.commentCount != null) {
+      const totalLabel = source.platform === 'threads' ? 'reported by Threads' : 'total';
+      parts.push(`${source.commentCount} ${totalLabel}`);
+    }
     if (source.platform === 'holywarsoo' && source.totalPages) parts.push(`forum page ${source.currentPage || source.startPage || 1} / ${source.totalPages}`);
     if (source.platform === 'instagram') parts.push('browser helper');
     if (source.platform === 'vk' && !store.getSettings().vkAccessToken) parts.push('VK token required');
