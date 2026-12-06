@@ -1,4 +1,4 @@
-const VERSION = '0.9.4';
+const VERSION = '0.9.5';
 
 const modules = [
   './boot-route.js',

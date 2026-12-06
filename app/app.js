@@ -1,7 +1,7 @@
 import { downloadCommentsJson } from './comment-export.js';
-import { exportYouTubeComments } from './youtube-export.js';
+import { collectYouTubeCommentBatches, exportYouTubeComments } from './youtube-export.js';
 import { store } from './store.js';
-import { youtubeAdapter } from './platforms/youtube.js';
+import { mapYouTubeComment, youtubeAdapter } from './platforms/youtube.js';
 import { instagramAdapter } from './platforms/instagram.js';
 import { vkAdapter } from './platforms/vk.js';
 import { holywarsooAdapter } from './platforms/holywarsoo.js';
@@ -345,6 +345,7 @@ function render() {
   renderHeader();
   const exportButton = $('#youtube-export-button');
   exportButton.hidden = !['youtube', 'threads'].includes(store.getSource(currentSourceId)?.platform) || Boolean(globalView);
+  $('#youtube-load-all-button').hidden = store.getSource(currentSourceId)?.platform !== 'youtube' || Boolean(globalView);
   renderComments();
   renderRightPanel();
 }
@@ -602,6 +603,43 @@ $('#youtube-export-button').addEventListener('click', async (event) => {
     window.removeEventListener('cc:threads-stream-saved', onThreadsBatch);
     button.disabled = false;
     button.textContent = 'Export all · JSON';
+  }
+});
+$('#youtube-load-all-button').addEventListener('click', async (event) => {
+  const source = store.getSource(currentSourceId);
+  if (source?.platform !== 'youtube' || globalView) return;
+  if (loadingSourceId) {
+    showStatus('Wait for the current comment collection to finish.');
+    return;
+  }
+
+  const button = event.currentTarget;
+  const seen = new Set();
+  loadingSourceId = source.id;
+  button.disabled = true;
+  button.textContent = 'Loading all · 0';
+  try {
+    for await (const batch of collectYouTubeCommentBatches(source)) {
+      if (!batch.length) continue;
+      const comments = batch.map(({ item, replyCount }) => {
+        seen.add(item.id);
+        return mapYouTubeComment(source, item, replyCount);
+      });
+      store.upsertComments(source.id, comments);
+      const loadedCount = store.getComments(source.id).length;
+      store.updateSource(source.id, { loadedCount });
+      button.textContent = `Loading all · ${seen.size}`;
+      if (currentSourceId === source.id && !globalView) renderHeader();
+    }
+    store.updateSource(source.id, { nextCursor: null, hasMore: false, lastUpdatedAt: new Date().toISOString() });
+    showStatus(`YouTube collection finished: ${seen.size} comments and replies found.`);
+  } catch (error) {
+    showStatus(`${error.message || 'Could not collect YouTube comments.'} ${seen.size} comments and replies processed.`, 'error');
+  } finally {
+    loadingSourceId = null;
+    button.disabled = false;
+    button.textContent = 'Load all';
+    render();
   }
 });
 ui.refresh.addEventListener('click', async () => {

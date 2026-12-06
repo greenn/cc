@@ -28,6 +28,25 @@ function requireKey(settings) {
   return key;
 }
 
+export function mapYouTubeComment(source, item, replyCount) {
+  const { id, snippet: rawSnippet } = item;
+  const snippet = rawSnippet || {};
+  return {
+    id: `youtube:${id}`,
+    sourceId: source.id,
+    platformCommentId: id,
+    parentCommentId: snippet.parentId ? `youtube:${snippet.parentId}` : null,
+    authorName: snippet.authorDisplayName || 'Unknown author',
+    authorUsername: snippet.authorChannelUrl || '',
+    authorAvatar: snippet.authorProfileImageUrl || '',
+    text: snippet.textDisplay || snippet.textOriginal || '',
+    publishedAt: snippet.publishedAt || null,
+    likeCount: Number(snippet.likeCount || 0),
+    replyCount: Number(replyCount || 0),
+    originalUrl: `https://www.youtube.com/watch?v=${source.externalId}&lc=${encodeURIComponent(id)}`,
+  };
+}
+
 export const youtubeAdapter = {
   id: 'youtube',
   label: 'YouTube',
@@ -87,25 +106,10 @@ export const youtubeAdapter = {
     if (cursor) api.searchParams.set('pageToken', cursor);
 
     const data = await requestJson(api);
-    const comments = (data.items || []).map((thread) => {
-      const top = thread.snippet?.topLevelComment;
-      const snippet = top?.snippet || {};
-      const id = top?.id || thread.id;
-      return {
-        id: `youtube:${id}`,
-        sourceId: source.id,
-        platformCommentId: id,
-        parentCommentId: null,
-        authorName: snippet.authorDisplayName || 'Unknown author',
-        authorUsername: snippet.authorChannelUrl || '',
-        authorAvatar: snippet.authorProfileImageUrl || '',
-        text: snippet.textDisplay || snippet.textOriginal || '',
-        publishedAt: snippet.publishedAt || null,
-        likeCount: Number(snippet.likeCount || 0),
-        replyCount: Number(thread.snippet?.totalReplyCount || 0),
-        originalUrl: `https://www.youtube.com/watch?v=${source.externalId}&lc=${encodeURIComponent(id)}`,
-      };
-    });
+    const comments = (data.items || []).map(thread => mapYouTubeComment(source, {
+      id: thread.snippet?.topLevelComment?.id || thread.id,
+      snippet: thread.snippet?.topLevelComment?.snippet,
+    }, thread.snippet?.totalReplyCount));
 
     return {
       comments,
