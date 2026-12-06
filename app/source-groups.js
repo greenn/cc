@@ -3,7 +3,6 @@ import { store } from './store.js';
 const sourcesList = document.querySelector('#sources-list');
 const sectionLabel = document.querySelector('.sources-section > .section-label');
 const STORAGE_KEY = 'cc-collapsed-source-groups-v1';
-const COLLAPSIBLE_PLATFORMS = new Set(['youtube', 'instagram', 'pikabu', 'threads']);
 
 function readCollapsedState() {
   try {
@@ -67,14 +66,7 @@ function installStyles() {
 function platformForGroup(group) {
   const firstSourceId = group.querySelector('.source-item')?.dataset.sourceId;
   const platform = firstSourceId ? store.getSource(firstSourceId)?.platform : null;
-  if (platform) return String(platform).toLowerCase();
-
-  const title = group.querySelector('.source-group-title')?.textContent?.trim().toLowerCase() || '';
-  if (title.includes('youtube')) return 'youtube';
-  if (title.includes('instagram')) return 'instagram';
-  if (title.includes('pikabu')) return 'pikabu';
-  if (title.includes('threads')) return 'threads';
-  return '';
+  return platform || '';
 }
 
 function applyGroupState(group, platform) {
@@ -89,7 +81,7 @@ function applyGroupState(group, platform) {
 
 function bindGroup(group) {
   const platform = platformForGroup(group);
-  if (!COLLAPSIBLE_PLATFORMS.has(platform)) return;
+  if (!platform) return;
 
   const title = group.querySelector('.source-group-title');
   if (!title) return;
@@ -139,4 +131,4 @@ if (sourcesList) {
   new MutationObserver(enhanceGroups).observe(sourcesList, { childList: true });
 }
 
-console.info('[CC source groups] left Sources label removed; YouTube/Instagram groups are collapsible');
+console.info('[CC source groups] platform groups are collapsible');
