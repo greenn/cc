@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#fff6cf" />
   <title>CC — Comment Collection</title>
-  <link rel="stylesheet" href="./styles.css?v=0.9.5" />
-  <link rel="stylesheet" href="./ui-state.css?v=0.9.5" />
-  <link rel="stylesheet" href="./transcript.css?v=0.9.5" />
+  <link rel="stylesheet" href="./styles.css?v=0.9.6" />
+  <link rel="stylesheet" href="./ui-state.css?v=0.9.6" />
+  <link rel="stylesheet" href="./transcript.css?v=0.9.6" />
   <script>
     window.__CC_BOOT_STARTED_AT__ = performance.now();
-    console.info('[CC 0.9.5] HTML boot', { href: location.href, readyState: document.readyState });
+    console.info('[CC 0.9.6] HTML boot', { href: location.href, readyState: document.readyState });
   </script>
 </head>
 <body>
@@ -28,7 +28,7 @@
       <div class="brand-block">
         <div class="brand">
           <span class="brand-mark">CC</span>
-          <div class="brand-copy"><strong>Comment Collection</strong><span>0.9.5</span></div>
+          <div class="brand-copy"><strong>Comment Collection</strong><span>0.9.6</span></div>
         </div>
         <button class="sidebar-add-link" id="add-link-button" type="button">+ Add link</button>
       </div>
@@ -84,7 +84,7 @@
           <div class="header-actions">
             <span class="whisper-indicator is-offline" id="whisper-indicator" hidden title="Local Whisper service status"><span class="whisper-dot"></span><span id="whisper-indicator-text">Whisper offline</span></span>
             <button class="transcript-task-chip" id="transcript-task-chip" type="button" hidden title="Open recognition progress">Recognizing…</button>
-            <button class="ghost-action" id="youtube-load-all-button" type="button" hidden title="Load all accessible YouTube comments and replies into CC">Load all</button>
+            <button class="ghost-action" id="load-all-button" type="button" hidden title="Load all accessible comments and replies into CC">Load all</button>
             <button class="ghost-action" id="youtube-export-button" type="button" hidden title="Collect accessible comments and replies into a JSON file">Export all · JSON</button>
             <button class="ghost-action" id="refresh-button" type="button" hidden>Refresh</button>
             <button class="primary-action" id="transcribe-button" type="button" hidden>Recognize video</button>
@@ -235,7 +235,7 @@
   </dialog>
 
   <script type="module">
-    const VERSION = '0.9.5';
+    const VERSION = '0.9.6';
     const errorBox = document.querySelector('#cc-boot-error');
     const localBoot = `./app-boot.js?v=${VERSION}`;
     const fallbackBoot = `https://raw.githubusercontent.com/greenn/cc/main/app/app-boot.js?v=${VERSION}`;

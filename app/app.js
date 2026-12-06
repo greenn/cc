@@ -345,7 +345,7 @@ function render() {
   renderHeader();
   const exportButton = $('#youtube-export-button');
   exportButton.hidden = !['youtube', 'threads'].includes(store.getSource(currentSourceId)?.platform) || Boolean(globalView);
-  $('#youtube-load-all-button').hidden = store.getSource(currentSourceId)?.platform !== 'youtube' || Boolean(globalView);
+  $('#load-all-button').hidden = !['youtube', 'threads'].includes(store.getSource(currentSourceId)?.platform) || Boolean(globalView);
   renderComments();
   renderRightPanel();
 }
@@ -442,7 +442,7 @@ async function addSource(url) {
   await loadMoreComments(source.id);
 }
 
-async function loadMoreComments(sourceId, { refresh = false } = {}) {
+async function loadMoreComments(sourceId, { refresh = false, loadAll = false } = {}) {
   const source = store.getSource(sourceId);
   if (!source || loadingSourceId || (!source.hasMore && !refresh)) return;
   const adapter = sourceAdapter(source);
@@ -452,7 +452,7 @@ async function loadMoreComments(sourceId, { refresh = false } = {}) {
   ui.loadingMore.hidden = false;
   try {
     const cursor = refresh ? null : source.nextCursor;
-    const page = await adapter.getComments(source, cursor, 50, store.getSettings());
+    const page = await adapter.getComments(source, cursor, 50, store.getSettings(), { loadAll });
     store.upsertComments(source.id, page.comments || []);
     const patch = {
       nextCursor: page.nextCursor,
@@ -468,8 +468,8 @@ async function loadMoreComments(sourceId, { refresh = false } = {}) {
     if (page.totalPages != null) patch.totalPages = page.totalPages;
     store.updateSource(source.id, patch);
     render();
-    if (page.incomplete) showStatus('Collection completeness is unverified. Comments already collected were saved. Press Refresh to retry.', 'error');
-    else if (refresh) showStatus('Source refreshed. Local read/saved/highlighted/deleted states were preserved.');
+    if (page.incomplete && !loadAll) showStatus('Collection completeness is unverified. Comments already collected were saved. Press Refresh to retry.', 'error');
+    else if (refresh && !page.incomplete) showStatus('Source refreshed. Local read/saved/highlighted/deleted states were preserved.');
     return { page };
   } catch (error) {
     showStatus(error.message || 'Could not load comments.', 'error');
@@ -605,9 +605,9 @@ $('#youtube-export-button').addEventListener('click', async (event) => {
     button.textContent = 'Export all · JSON';
   }
 });
-$('#youtube-load-all-button').addEventListener('click', async (event) => {
+$('#load-all-button').addEventListener('click', async (event) => {
   const source = store.getSource(currentSourceId);
-  if (source?.platform !== 'youtube' || globalView) return;
+  if (!['youtube', 'threads'].includes(source?.platform) || globalView) return;
   if (loadingSourceId) {
     showStatus('Wait for the current comment collection to finish.');
     return;
@@ -615,10 +615,27 @@ $('#youtube-load-all-button').addEventListener('click', async (event) => {
 
   const button = event.currentTarget;
   const seen = new Set();
-  loadingSourceId = source.id;
+  const onThreadsBatch = ({ detail }) => {
+    if (detail.sourceId !== source.id) return;
+    button.textContent = `Loading all · ${detail.received}`;
+    if (currentSourceId === source.id && !globalView) renderHeader();
+  };
+
   button.disabled = true;
   button.textContent = 'Loading all · 0';
   try {
+    if (source.platform === 'threads') {
+      window.addEventListener('cc:threads-stream-saved', onThreadsBatch);
+      const { page } = await loadMoreComments(source.id, { refresh: true, loadAll: true });
+      if (page) {
+        const latest = store.getSource(source.id);
+        const total = latest.commentCount == null ? '' : ` of ${latest.commentCount} reported`;
+        showStatus(`Threads: ${latest.loadedCount}${total} replies loaded. Coverage could not be verified.`);
+      }
+      return;
+    }
+
+    loadingSourceId = source.id;
     for await (const batch of collectYouTubeCommentBatches(source)) {
       if (!batch.length) continue;
       const comments = batch.map(({ item, replyCount }) => {
@@ -636,7 +653,8 @@ $('#youtube-load-all-button').addEventListener('click', async (event) => {
   } catch (error) {
     showStatus(`${error.message || 'Could not collect YouTube comments.'} ${seen.size} comments and replies processed.`, 'error');
   } finally {
-    loadingSourceId = null;
+    window.removeEventListener('cc:threads-stream-saved', onThreadsBatch);
+    if (source.platform === 'youtube') loadingSourceId = null;
     button.disabled = false;
     button.textContent = 'Load all';
     render();

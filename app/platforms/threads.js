@@ -25,13 +25,13 @@ export const threadsAdapter = {
       hasMore: false, integrationStatus: 'helper-pending', lastVisibleCommentId: null,
       lastOpenedAt: null, addedAt: now, updatedAt: now };
   },
-  async getComments(source) {
+  async getComments(source, _cursor, _limit, _settings, { loadAll = false } = {}) {
     let helper;
     try { helper=await checkHelper(); }
     catch { throw new Error('CC Browser Helper not connected. Reload the extension and CC page.'); }
     if (!helper?.capabilities?.includes('threads-json')) throw new Error('Update CC Browser Helper to 0.3.20 or newer. Detected: '+(helper?.version || 'unknown'));
     const result = await helperRequest('threads.collect', {
-      url: source.url, sourceId: source.id, postCode: source.externalId,
+      url: source.url, sourceId: source.id, postCode: source.externalId, loadAll,
     }, 180000);
     if (!result?.rootFound) throw new Error('Threads post not recognized. Check access and update Browser Helper.');
     return { comments: Array.isArray(result.comments) ? result.comments : [], nextCursor: null,

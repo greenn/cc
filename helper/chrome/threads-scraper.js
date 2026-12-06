@@ -122,13 +122,14 @@ function extractThreadsData(payload, rootCode) {
     }));
   }
   async function collect(message) {
-    const {sourceId,passId,postCode} = message;
+    const {sourceId,passId,postCode,loadAll} = message;
+    const idleLimit = loadAll ? 30 : 10;
     if (postLink(location.href)?.code !== postCode || sourceId !== 'threads:' + postCode) throw new Error('Wrong Threads worker page.');
     const found = new Map();
     const clicked = new WeakSet();
     let root = null, idle = 0, steps = 0, structuredCount = 0, domCount = 0, cardCount = 0;
     parsedScripts = new WeakSet();
-    for (; steps < 100 && idle < (root ? 10 : 25); steps++) {
+    for (; steps < 100 && idle < (root ? idleLimit : 25); steps++) {
       if (postLink(location.href)?.code !== postCode) throw new Error('Threads worker navigated away.');
       const data = readStructured(postCode);
       if (data.root) root = structuredPost(data.root);

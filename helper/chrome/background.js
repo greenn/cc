@@ -376,7 +376,7 @@ async function collectThreads(payload, caller) {
     await waitForTabComplete(tabId);
     // document_idle may not have installed the receiver when tabs reports complete.
     await chrome.scripting.executeScript({target:{tabId},files:['threads-scraper.js']});
-    return await sendTabMessage(tabId, {type: 'CC_THREADS_COLLECT', sourceId, passId, postCode: match[2]});
+    return await sendTabMessage(tabId, {type: 'CC_THREADS_COLLECT', sourceId, passId, postCode: match[2], loadAll: payload.loadAll === true});
   } finally {
     const session = workerSessions.get(tabId);
     if (session) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CC Browser Helper",
-  "version": "0.3.20",
+  "version": "0.3.21",
   "description": "Browser helper for CC — Comment Collection. Collects visible comments from Instagram, Pikabu and Threads via the current browser session.",
   "permissions": [
     "tabs",
