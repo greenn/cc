@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#fff6cf" />
   <title>CC — Comment Collection</title>
-  <link rel="stylesheet" href="./styles.css?v=0.8.2" />
-  <link rel="stylesheet" href="./ui-state.css?v=0.8.2" />
-  <link rel="stylesheet" href="./transcript.css?v=0.8.2" />
+  <link rel="stylesheet" href="./styles.css?v=0.9.2" />
+  <link rel="stylesheet" href="./ui-state.css?v=0.9.2" />
+  <link rel="stylesheet" href="./transcript.css?v=0.9.2" />
   <script>
     window.__CC_BOOT_STARTED_AT__ = performance.now();
-    console.info('[CC 0.8.2] HTML boot', { href: location.href, readyState: document.readyState });
+    console.info('[CC 0.9.2] HTML boot', { href: location.href, readyState: document.readyState });
   </script>
 </head>
 <body>
   <dialog id="youtube-export-dialog" style="max-width:440px;padding:24px;border:1px solid #d8d8d8;box-shadow:0 20px 60px rgba(0,0,0,.18)">
-    <h2>Export YouTube comments</h2>
+    <h2 id="youtube-export-title">Export YouTube comments</h2>
     <p id="youtube-export-source"></p>
     <p id="youtube-export-progress" role="status" aria-live="polite">Starting…</p>
-    <p>All available comments and replies are requested directly from YouTube. You can close this window while collection continues.</p>
+    <p id="youtube-export-help">All available comments and replies are requested directly from YouTube. You can close this window while collection continues.</p>
     <button id="youtube-export-close" type="button" class="ghost-action">Close</button>
   </dialog>
   <div id="cc-boot-error" hidden style="position:fixed;z-index:99999;left:20px;right:20px;top:20px;padding:14px 16px;background:#fff2f2;color:#8d1c1c;border:1px solid #e6b4b4;font:13px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.12)"></div>
@@ -27,7 +27,7 @@
     <header class="app-global-topbar" aria-label="Application navigation">
       <div class="brand">
         <span class="brand-mark">CC</span>
-        <div class="brand-copy"><strong>Comment Collection</strong><span>0.8.2</span></div>
+        <div class="brand-copy"><strong>Comment Collection</strong><span>0.9.2</span></div>
       </div>
       <nav class="left-nav" id="main-nav">
         <button class="nav-item is-active" data-view="sources"><span class="nav-icon">▦</span><span>Sources</span></button>
@@ -36,22 +36,21 @@
         <button class="nav-item" data-view="read"><span class="nav-icon">✓</span><span>Read</span></button>
         <button class="nav-item" data-view="deleted"><span class="nav-icon">×</span><span>Deleted</span></button>
       </nav>
+      <div class="header-utilities" role="group" aria-label="App controls">
+        <button class="nav-item" id="help-button"><span class="nav-icon">?</span><span>Help</span></button>
+        <button class="nav-item" id="settings-button"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <button class="nav-item" id="shortcuts-button" type="button" aria-pressed="false" title="Shortcuts status unavailable" disabled><span class="nav-icon">⌨</span><span>Shortcuts</span></button>
+      </div>
     </header>
 
-    <aside class="left-panel" aria-label="Sources and utilities" title="Source list, add link, Help, and Settings.">
+    <aside class="left-panel" aria-label="Sources">
       <button class="sidebar-add-link" id="add-link-button" type="button">+ Add link</button>
-      <div class="sidebar-main-separator" aria-hidden="true"></div>
 
       <section class="sources-section">
         <div class="section-label"><span>Sources</span><button id="left-add-link" title="Add link">+</button></div>
         <div id="sources-list" class="sources-list"></div>
       </section>
 
-      <div class="left-bottom">
-        <button class="nav-item" id="help-button"><span class="nav-icon">?</span><span>Help</span></button>
-        <button class="nav-item" id="settings-button"><span class="nav-icon">⚙</span><span>Settings</span></button>
-        <button class="nav-item" id="shortcuts-button" type="button" aria-pressed="false" title="Shortcuts status unavailable" disabled><span class="nav-icon">⌨</span><span>Shortcuts</span></button>
-      </div>
     </aside>
 
     <section class="workspace">
@@ -84,7 +83,7 @@
           <div class="header-actions">
             <span class="whisper-indicator is-offline" id="whisper-indicator" hidden title="Local Whisper service status"><span class="whisper-dot"></span><span id="whisper-indicator-text">Whisper offline</span></span>
             <button class="transcript-task-chip" id="transcript-task-chip" type="button" hidden title="Open recognition progress">Recognizing…</button>
-            <button class="ghost-action" id="youtube-export-button" type="button" hidden title="Collect all accessible YouTube comments and replies into a JSON file">Export all · JSON</button>
+            <button class="ghost-action" id="youtube-export-button" type="button" hidden title="Collect accessible comments and replies into a JSON file">Export all · JSON</button>
             <button class="ghost-action" id="refresh-button" type="button" hidden>Refresh</button>
             <button class="primary-action" id="transcribe-button" type="button" hidden>Recognize video</button>
           </div>
@@ -234,7 +233,7 @@
   </dialog>
 
   <script type="module">
-    const VERSION = '0.8.2';
+    const VERSION = '0.9.2';
     const errorBox = document.querySelector('#cc-boot-error');
     const localBoot = `./app-boot.js?v=${VERSION}`;
     const fallbackBoot = `https://raw.githubusercontent.com/greenn/cc/main/app/app-boot.js?v=${VERSION}`;

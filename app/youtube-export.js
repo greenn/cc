@@ -1,3 +1,4 @@
+import { downloadCommentsJson } from './comment-export.js';
 import { store } from './store.js';
 
 async function request(endpoint, params, key) {
@@ -9,25 +10,6 @@ async function request(endpoint, params, key) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error?.message || `YouTube API error (${response.status})`);
   return data;
-}
-
-function download(source, comments, complete, error) {
-  const result = {
-    source: { id: source.externalId, title: source.title, url: source.url },
-    exportedAt: new Date().toISOString(),
-    complete,
-    error: error || null,
-    count: comments.length,
-    comments,
-  };
-  const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `youtube-${source.externalId}-comments${complete ? '' : '-partial'}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 export async function exportYouTubeComments(source, onProgress) {
@@ -69,10 +51,10 @@ export async function exportYouTubeComments(source, onProgress) {
       }
       cursor = page.nextPageToken || '';
     } while (cursor);
-    download(source, comments, true, '');
+    downloadCommentsJson(source, comments, true, '');
     return count;
   } catch (error) {
-    if (count) download(source, comments, false, error.message || 'API error');
+    if (count) downloadCommentsJson(source, comments, false, error.message || 'API error');
     throw new Error(`${error.message || 'Could not collect comments.'}${count ? ` Partial JSON downloaded (${count} comments).` : ''}`);
   }
 }

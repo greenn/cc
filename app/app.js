@@ -1,3 +1,4 @@
+import { downloadCommentsJson } from './comment-export.js';
 import { exportYouTubeComments } from './youtube-export.js';
 import { store } from './store.js';
 import { youtubeAdapter } from './platforms/youtube.js';
@@ -343,7 +344,7 @@ function render() {
   renderSources();
   renderHeader();
   const exportButton = $('#youtube-export-button');
-  exportButton.hidden = store.getSource(currentSourceId)?.platform !== 'youtube' || Boolean(globalView);
+  exportButton.hidden = !['youtube', 'threads'].includes(store.getSource(currentSourceId)?.platform) || Boolean(globalView);
   renderComments();
   renderRightPanel();
 }
@@ -468,8 +469,10 @@ async function loadMoreComments(sourceId, { refresh = false } = {}) {
     render();
     if (page.incomplete) showStatus('Collection completeness is unverified. Comments already collected were saved. Press Refresh to retry.', 'error');
     else if (refresh) showStatus('Source refreshed. Local read/saved/highlighted/deleted states were preserved.');
+    return { page };
   } catch (error) {
     showStatus(error.message || 'Could not load comments.', 'error');
+    return { error };
   } finally {
     loadingSourceId = null;
     ui.loadingMore.hidden = true;
@@ -550,17 +553,45 @@ $('#youtube-export-button').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   const source = store.getSource(currentSourceId);
   if (!source || button.disabled) return;
+  const isThreads = source.platform === 'threads';
+  if (isThreads && loadingSourceId) {
+    showStatus('Wait for the current comment collection to finish before exporting Threads.');
+    return;
+  }
+  $('#youtube-export-title').textContent = isThreads ? 'Export Threads comments' : 'Export YouTube comments';
+  $('#youtube-export-help').textContent = isThreads
+    ? 'CC Browser Helper collects accessible replies. JSON includes previously loaded replies and reports whether coverage was verified. You can close this window while collection continues.'
+    : 'All available comments and replies are requested directly from YouTube. You can close this window while collection continues.';
   const progress = $('#youtube-export-progress');
   $('#youtube-export-source').textContent = source.title || source.url;
   progress.textContent = 'Collecting comments and replies: 0';
   if (!exportDialog.open) exportDialog.show();
   button.disabled = true;
   button.textContent = 'Collecting · 0';
+  const showProgress = (number) => {
+    button.textContent = `Collecting · ${number}`;
+    progress.textContent = `Collecting comments and replies: ${number}`;
+  };
+  const onThreadsBatch = ({ detail }) => {
+    if (detail.sourceId === source.id) showProgress(detail.received);
+  };
   try {
-    const count = await exportYouTubeComments(source, (number) => {
-      button.textContent = `Collecting · ${number}`;
-      progress.textContent = `Collecting comments and replies: ${number}`;
-    });
+    if (isThreads) {
+      window.addEventListener('cc:threads-stream-saved', onThreadsBatch);
+      const { page, error } = await loadMoreComments(source.id, { refresh: true });
+      const comments = store.getComments(source.id);
+      if (error && !comments.length) throw error;
+      const complete = Boolean(page && !page.incomplete);
+      const reason = error?.message || (complete ? null : 'Threads collection completeness could not be verified.');
+      const latestSource = store.getSource(source.id);
+      downloadCommentsJson(latestSource, comments, complete, reason);
+      const total = latestSource.commentCount;
+      const coverage = total == null ? `${comments.length} loaded` : `${comments.length} loaded · ${total} reported total`;
+      progress.textContent = `${complete ? 'JSON exported' : 'Partial JSON exported'} · ${coverage}.${reason ? ' ' + reason : ''}`;
+      showStatus(progress.textContent);
+      return;
+    }
+    const count = await exportYouTubeComments(source, showProgress);
     progress.textContent = `Complete: ${count} comments and replies. JSON download started.`;
     showStatus(`JSON exported: ${count} comments and replies.`);
   } catch (error) {
@@ -568,6 +599,7 @@ $('#youtube-export-button').addEventListener('click', async (event) => {
     showStatus(progress.textContent, 'error');
     if (!exportDialog.open) exportDialog.show();
   } finally {
+    window.removeEventListener('cc:threads-stream-saved', onThreadsBatch);
     button.disabled = false;
     button.textContent = 'Export all · JSON';
   }

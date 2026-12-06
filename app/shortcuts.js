@@ -1,6 +1,6 @@
 import { store } from './store.js';
 
-const buttonHost = document.querySelector('.left-bottom');
+const buttonHost = document.querySelector('.header-utilities');
 const settingsButton = document.querySelector('#settings-button');
 const contentArea = document.querySelector('#content-area');
 const SETTING_KEY = 'commentShortcutsEnabled';
